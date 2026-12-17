@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'sha384-DufwBOr/iBBiIkI8GgSL7nsuyJ+bFcN5MIVG90MXo62mKlWZ7RkdpFTaZGr6NWdk'; script-src-attr 'none'; style-src 'sha384-HtJpQsNXge9bVLj5Wc/zv75PcEOjCADUWawGYYdwosgacfMvoiWKtcFVLzPIgwJq'; style-src-attr 'none'; img-src 'self' blob: data:; connect-src 'self' blob:; font-src 'self'; media-src 'self'; worker-src 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Model credits · Suit Up</title>
 <style>
@@ -10,7 +12,7 @@ li{padding:1rem 0;border-top:1px solid #ccc}
 ul{list-style:none;padding:0}
 </style>
 <main><h1>Model credits</h1><p>Models compressed for web display. Choose a suit to see its source and license.</p><ul></ul></main>
-<script src="suits.js?v=13"></script>
+<script src="suits.js?v=13" integrity="sha384-cbpCR5TKAB7KOLFTBNVswVq7nuAT2A3koZ52zK+qY3oid89CE2s9vcfvyMnbCMNH"></script>
 <script>
 for (const suit of window.SUITS) {
   const artist = window.MODEL_CREDITS[suit.id];

@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'sha384-7r7TO+BAdx1yqU2JLRwyfi6g5AITuShLwmFGrUM9grPnFUY9A0AiiMwJWQ/Cg/KM' 'sha384-r2rV4s4Opt7G/7cHgrLPxpaburxmw72hx+JZUuRDRjKO0nHOXMFml0Lnuikp9wnt' 'wasm-unsafe-eval'; script-src-attr 'none'; style-src 'sha384-Cnj5ZikuB5JCgX2kAiAlGcC5DIgsyyPlgGARK/sW2e4BGctZ+/kVV/jyyA+Z+Z0T'; style-src-attr 'none'; img-src 'self' blob: data:; connect-src 'self' blob:; font-src 'self'; media-src 'self'; worker-src 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f3f3f1">
 <meta name="description" content="Turn the dial through Iron Man’s suits, from Mark 1 to Mark 85 and beyond."><title>Suit Up · 2008 → Doomsday</title>
@@ -439,10 +441,16 @@
   .doom-intro span::before,.doom-intro span::after {
     content:""; display:block; width:38px; height:1px; margin:24px auto; transform:translateX(-.07em); background:#adffce99;
   }
+.svg-defs{position:absolute}
+.lights i:nth-child(1){left:12%}
+.lights i:nth-child(2){left:31%}
+.lights i:nth-child(3){left:50%}
+.lights i:nth-child(4){left:69%}
+.lights i:nth-child(5){left:88%}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<svg width="0" height="0" class="svg-defs" aria-hidden="true">
   <defs>
     <filter id="titleDetail" color-interpolation-filters="sRGB">
       <feConvolveMatrix order="3" kernelMatrix="0 -1 0 -1 12 -1 0 -1 0" divisor="8" preserveAlpha="true"/>
@@ -456,7 +464,7 @@
     <div aria-hidden="true"><i class="rail action"></i><i class="rail volume"></i><i class="rail power"></i><i class="rail camera-control"></i></div>
     <main class="screen" id="screen" data-mode="scene" data-bg="gradient">
       <div class="hall" aria-hidden="true">
-        <div class="lights"><i style="left:12%"></i><i style="left:31%"></i><i style="left:50%"></i><i style="left:69%"></i><i style="left:88%"></i></div>
+        <div class="lights"><i></i><i></i><i></i><i></i><i></i></div>
       </div>
       <div class="glow"></div>
       <div class="backdrop" aria-hidden="true"></div>
@@ -475,7 +483,7 @@
 
       <header class="top">
         <div class="top-r"><span class="chip" id="mark">01 / 01</span>
-          <a class="model-info" href="credits.html" target="_blank" rel="noopener" aria-label="Model credits" title="Model credits">ⓘ</a>
+          <a class="model-info" href="credits.html" target="_blank" rel="noopener noreferrer" aria-label="Model credits" title="Model credits">ⓘ</a>
         </div>
         <div class="top-r">
           <div class="toggle" role="group" aria-label="Background">
@@ -531,7 +539,7 @@
       </div>
 
       <p class="line" id="line"></p>
-      <a class="credit" id="credit" hidden target="_blank" rel="noopener"></a>
+      <a class="credit" id="credit" hidden target="_blank" rel="noopener noreferrer"></a>
 
       <div class="scrubber" id="scrubber" role="slider" tabindex="0" aria-label="Suit timeline">
         <div class="dial" id="dial"></div>
@@ -545,9 +553,9 @@
   <p class="desk-note">Turn the bottom dial to change suits</p>
 </div>
 
-<script src="suits.js?v=16"></script>
-<script src="js/grade.js?v=17"></script>
-<script src="js/suit-gl.js"></script>
+<script src="suits.js?v=16" integrity="sha384-cbpCR5TKAB7KOLFTBNVswVq7nuAT2A3koZ52zK+qY3oid89CE2s9vcfvyMnbCMNH"></script>
+<script src="js/grade.js?v=17" integrity="sha384-mKGIw6Q/jCI9p5U0YuTvnaCSUYcwvql4hvY+sQRL0gY80oG9kXUsyOhxBHi1AuNk"></script>
+<script src="js/suit-gl.js" integrity="sha384-G82DApKVw3SGuqEq2K90ZTrrtuHm/ZFMNHHDTlseQYpTbCgMIeeDkRo3YuB9HoNB"></script>
 <script>
 (async () => {
   try { const b0 = localStorage.getItem('suitBg'); if (b0) { document.getElementById('screen').dataset.bg = b0; document.querySelectorAll('.toggle button').forEach((x) => x.classList.toggle('on', x.dataset.bg === b0)); } } catch (e) {}   // no fade on load
