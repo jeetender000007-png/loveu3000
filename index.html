@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f3f1">
+<meta name="description" content="Turn the dial through Iron Man’s suits, from Mark 1 to Mark 85 and beyond."><title>Suit Up · 2008 → Doomsday</title>
+<script type="importmap">
+{ "imports": {
+  "three": "./three/build/three.module.min.js",
+  "three/addons/": "./three/examples/jsm/"
+} }
+</script>
+<style>
+  @font-face {
+    font-family: "Natoena";
+    src: url("assets/fonts/natoena.otf") format("opentype"), url("assets/fonts/natoena.ttf") format("truetype");
+    font-display: swap;
+  }
+  .screen, .screen * { text-transform: uppercase; }   /* Natoena: everything in caps */
+  :root { --s: 1; --glow: 200, 135, 58; --accent: rgb(var(--glow)); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Natoena", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+    color: #141416; overflow: hidden;
+    background:
+      radial-gradient(60vmax 50vmax at 50% 45%, rgba(var(--glow), .07), transparent 70%),
+      #ffffff;
+    display: grid; place-items: center;
+    -webkit-font-smoothing: antialiased;
+    user-select: none; -webkit-user-select: none;
+  }
+
+  /* ── Desktop: phone mock-up ───────────────────────────── */
+  .desk { transform: scale(var(--s)); display: flex; flex-direction: column; align-items: center; gap: 22px; }
+  /* Black Pro Max housing, 440 × 956 display at 3x. */
+  @media (min-width: 601px) {
+    .desk { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--s)); }
+  }
+  .phone {
+    position: relative; width: 470px; height: 986px; padding: 15px;
+    border-radius: 77px;
+    background: linear-gradient(112deg,#191a1d,#4a4b4f 11%,#17181a 24%,#08090a 48%,#36373a 82%,#131416);
+    box-shadow: inset 0 0 0 1px #111, inset 0 0 0 2px #55565a,
+      inset 0 0 0 5px #1c1d1f, inset 0 0 0 7px #050505, inset 0 0 0 17px #000,
+      0 32px 65px -24px #10111555, 0 9px 20px -9px #0004;
+  }
+  .rail { position:absolute; width:4px; border-radius:2px;
+    background:linear-gradient(#191a1c,#535457 4%,#252629 10%,#121315 93%,#444 98%,#111); }
+  .action { left:-3px; top:172px; height:36px; }
+  .volume { left:-3px; top:244px; height:70px; box-shadow:0 88px #202123; }
+  .power { right:-3px; top:269px; height:115px; }
+  .camera-control { right:-1px; top:724px; height:89px; width:3px; }
+  .phone::before { content:""; position:absolute; top:5px; left:50%; transform:translateX(-50%);
+    width:76px; height:3px; border-radius:5px; background:#171719; }
+  .desk-note { font-size: 13px; color: rgba(0,0,0,.4); letter-spacing: .02em; }
+  .desk-note kbd { font: inherit; padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(0,0,0,.14); }
+
+  /* ── App screen ───────────────────────────────────────── */
+  .screen {
+    position: relative; width: 440px; height: 956px; border-radius: 62px; overflow: clip;
+    background: #0c0c0e; display: flex; flex-direction: column; isolation: isolate;
+  }
+  /* ── Hall of armor (Hall mode) ─────────────────────── */
+  .hall {
+    position: absolute; inset: 0; z-index: -2; opacity: 0; transition: opacity .6s ease; pointer-events: none;
+    background: radial-gradient(120% 45% at 50% 0%, #211c14, transparent 70%), #070707;
+  }
+  .lights { position: absolute; left: 0; right: 0; top: 60px; }
+  .lights i {
+    position: absolute; top: 0; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #fff1d6;
+    box-shadow: 0 0 10px 4px rgba(255,214,150,.55), 0 0 44px 14px rgba(255,190,110,.16);
+  }
+  .set { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+  .screen[data-mode="scene"] .hall, .screen[data-mode="scene"] .set { opacity: 1; }
+  .floor {
+    position: absolute; left: 0; right: 0; top: 52%; bottom: -260px;
+    background: linear-gradient(180deg, #151517, #08080a 35%, #050506);
+    box-shadow: 0 -1px 0 rgba(255,255,255,.06);
+  }
+  .wall {
+    position: absolute; left: 0; right: 0; top: 30px; height: calc(52% - 30px);
+    perspective: 520px; perspective-origin: 50% 45%;
+    -webkit-box-reflect: below 1px linear-gradient(transparent 52%, rgba(255,255,255,.2));
+  }
+  .trim { position: absolute; left: 0; right: 0; top: -8px; height: 6px; background: linear-gradient(180deg, #d8b878, #6e5730); box-shadow: 0 0 18px rgba(255,200,120,.3); }
+  .bay {
+    position: absolute; left: 50%; top: 0; width: 92px; height: 100%; margin-left: -46px;
+    background:
+      linear-gradient(180deg, #fff 0 4px, rgba(255,255,255,.22) 4px, transparent 46px),
+      repeating-linear-gradient(180deg, transparent 0 14px, rgba(0,0,0,.32) 14px 16px),
+      linear-gradient(180deg, #3d3e42, #27282b 70%, #19191b);
+    border-left: 3px solid #f6f5f0; border-right: 3px solid #f6f5f0;
+    box-shadow: -5px 0 16px rgba(255,255,255,.4), 5px 0 16px rgba(255,255,255,.4), inset 0 0 26px rgba(0,0,0,.65);
+    backface-visibility: hidden;
+  }
+  .bay::after {
+    content: ""; position: absolute; left: 8px; right: 8px; bottom: 5px; height: 9px; border-radius: 3px;
+    background: linear-gradient(180deg, #a3a8ad, #35383b); box-shadow: 0 0 12px rgba(255,255,255,.3);
+  }
+  .bay img { position: absolute; left: 6px; bottom: 13px; width: calc(100% - 12px); height: 80%; object-fit: contain; object-position: 50% 100%; }
+  .spot {
+    position: absolute; left: 50%; top: -30px; bottom: 50px; width: 300px; margin-left: -150px;
+    clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+    background: linear-gradient(180deg, rgba(255,240,215,0), rgba(255,240,215,.07) 55%, rgba(255,240,215,.13));
+  }
+  .podium { position: absolute; left: 50%; bottom: 12px; width: 330px; margin-left: -165px; }
+  .screen[data-mode="scene"] .shadow { opacity: 0; }
+  .screen[data-mode="scene"] .glow { opacity: .5; top: 58%; }
+  .scan {
+    position: absolute; left: 18%; right: 18%; height: 2px; margin-top: -1px; z-index: 100; opacity: 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent, #fff 30%, #fff 70%, transparent);
+    box-shadow: 0 0 12px 3px var(--accent), 0 0 34px 10px rgba(var(--glow), .45);
+  }
+  .glow {
+    position: absolute; left: 50%; top: 44%; width: 520px; height: 520px; z-index: -1;
+    transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(var(--glow), .42), rgba(var(--glow), .10) 55%, transparent);
+  }
+
+  .statusbar {
+    height: 54px; flex: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 39px 0 52px; font-family: -apple-system, system-ui, sans-serif; font-weight: 600; font-size: 16px; position: relative;
+  }
+  .island { position: absolute; left: 50%; top: 11px; width: 94px; height: 36px; margin-left: -47px; border-radius: 20px; background: #000; }
+  .island::after { content:""; position:absolute; right:10px; top:10px; width:16px; height:16px; border-radius:50%;
+    background:radial-gradient(circle at 40% 34%,#24283c,#090a13 32%,#020204 62%,#17171b); }
+  .sb-icons { display: flex; gap: 6px; align-items: center; }
+
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 8px 20px 0; }
+  .chip {
+    font: 600 12px/1 "Natoena", ui-monospace, monospace; letter-spacing: .12em;
+    padding: 8px 11px; border-radius: 99px; background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.10); color: rgba(255,255,255,.85);
+  }
+  .toggle { display: flex; padding: 3px; border-radius: 99px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.10); }
+  .toggle button {
+    font: 600 12px/1 inherit; font-family: inherit; color: rgba(255,255,255,.6); background: none; border: 0;
+    padding: 7px 13px; border-radius: 99px; cursor: pointer; transition: background .2s, color .2s;
+  }
+  .toggle button.on { background: #f4f2ee; color: #111; }
+
+  .titles { padding: 18px 24px 0; }
+  .film { font-size: 14px; color: rgba(255,255,255,.55); letter-spacing: .01em; height: 22px; display: flex; align-items: center; }
+  /* A film's logo, if you add one at assets/logos/<film-name>.png (e.g. iron-man-2.png); otherwise its name. */
+  .film-logo { height: 22px; width: auto; max-width: 200px; object-fit: contain; object-position: left center; }
+  .film-logo:not([hidden]) + span { display: none; }
+  .name { font-size: 40px; font-weight: 700; letter-spacing: -.02em; line-height: 1.08; margin-top: 4px; }
+
+  .stage { position: relative; flex: 1; min-height: 0; touch-action: none; cursor: grab; }
+  .stage:active { cursor: grabbing; }
+  .suits { position: absolute; inset: 10px 28px 18px; transform-origin: 50% 90%; will-change: transform; transition: inset .6s cubic-bezier(.2,.8,.2,1); }
+  .screen[data-mode="scene"] .suits { inset: 30px 36px 60px; }
+  /* three.js hall replaces the CSS hall + 2D suit when it loads */
+  #hallCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; display: none; }
+  .screen.three #hallCanvas { display: block; }
+  .screen.three .hall, .screen.three .set, .screen.three .glow, .screen.three .suits, .screen.three .shadow { display: none; }
+  .suits canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+  .suits.gl canvas { display: block; }
+  .suits.gl img, .suits.gl .scan { display: none; }
+  .suits img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%;
+    opacity: 0; pointer-events: none; -webkit-user-drag: none;
+  }
+  .shadow {
+    position: absolute; left: 50%; bottom: 8px; width: 190px; height: 22px; margin-left: -95px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0,0,0,.65), transparent);
+  }
+
+  .credit { position: relative; z-index: 2; height: 14px; margin: -8px 0 6px; text-align: center; font-size: 10.5px; letter-spacing: .04em; color: rgba(255,255,255,.4); transition: opacity .3s; }
+  #credit[hidden], #credit:empty { display: block; visibility: hidden; }
+  .model-info { text-decoration: none; padding: 5px; font: 17px Arial,sans-serif; color: #555; }
+  .screen[data-bg="gradient"] .model-info { color: white; }
+  #snd { touch-action: manipulation; }
+  .line { position: relative; z-index: 2; min-height: 46px; padding: 2px 36px 0; text-align: center; font-size: 15px; line-height: 1.4; color: rgba(255,255,255,.72); }
+
+  .hint {
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 50;
+    font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    color: rgba(255,255,255,.75); padding: 8px 14px; border-radius: 99px;
+    background: rgba(0,0,0,.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    pointer-events: none; transition: opacity .5s ease; animation: nudge 1.8s ease-in-out infinite;
+    white-space: nowrap;
+  }
+  .hint.gone { opacity: 0; animation:none; }
+  @keyframes nudge { 0%,100% { transform: translateX(-50%); } 50% { transform: translateX(calc(-50% - 8px)); } }
+
+  /* Clip the wheel at the screen edge so it continues under the home bar. */
+  .scrubber {
+    position: relative; height: 120px; flex: none; touch-action: none; cursor: grab;
+    overflow: visible;
+  }
+  .scrubber:focus { outline: none; }
+  .screen .scrubber:focus-visible .needle i { box-shadow: 0 0 0 2px currentColor; }
+  .scrubber:active { cursor: grabbing; }
+  .track { position: absolute; left: 0; top: 0; height: 100%; will-change: transform; }
+  .tick {
+    position: absolute; top: 38px; width: 2px; height: 30px; margin-left: -1px; border-radius: 1px;
+    background: #fff; transform-origin: 50% 0;
+  }
+  .year {
+    position: absolute; top: 76px; transform: translateX(-50%);
+    font: 600 11px/1 "Natoena", ui-monospace, monospace; letter-spacing: .06em; color: rgba(255,255,255,.45);
+  }
+  .needle { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 2; pointer-events: none; }
+  .needle span {
+    font: 700 12px/1 "Natoena", ui-monospace, monospace; letter-spacing: .06em;
+    padding: 6px 10px; border-radius: 99px; background: #f4f2ee; color: #111;
+  }
+  .needle i { width: 2px; height: 46px; margin-top: 2px; border-radius: 1px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+  .home { position:relative; z-index:3; pointer-events:none; height: 30px; flex: none; display: grid; place-items: center; }
+  .home::after { content: ""; width: 134px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.85); }
+
+  /* ── White studio theme: dark text on white, so the suit is the only colour ── */
+  .screen { background: #f3f3f1; color: #141416; }
+  .hall, .set, .glow, .toggle { display: none !important; }
+  .shadow { background: radial-gradient(closest-side, rgba(0,0,0,.22), transparent); }
+  .sb-icons svg { filter: invert(1); }
+  .chip { background: rgba(0,0,0,.045); border-color: rgba(0,0,0,.08); color: rgba(0,0,0,.72); }
+  .film { color: rgba(0,0,0,.5); }
+  .credit { color: rgba(0,0,0,.4); }
+  .line { color: rgba(0,0,0,.66); }
+  .hint { color: rgba(0,0,0,.66); background: rgba(255,255,255,.7); box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.06); }
+  .tick { background: #141416; }
+  .year { color: rgba(0,0,0,.42); }
+  .needle span { background: #141416; color: #fff; }
+  .needle i { box-shadow: none; }
+  .home::after { background: rgba(0,0,0,.8); }
+  /* Circular dial: the top of a big coin-like wheel peeks up at the bottom; it turns as you scroll. */
+  .dial {
+    position: absolute; left: 50%; top: 34px; width: calc(var(--R) * 2px); height: calc(var(--R) * 2px);
+    margin-left: calc(var(--R) * -1px); border-radius: 50%; will-change: transform;
+    background: radial-gradient(closest-side, #fff 86%, #f0f0ee 96%, #e4e4e2);
+    box-shadow: 0 -1px 0 rgba(0,0,0,.07), 0 -14px 34px -10px rgba(0,0,0,.12), inset 0 2px 0 #fff;
+  }
+  .dial i {
+    position: absolute; left: calc(var(--R) * 1px - 1px); top: 8px; width: 2px; height: 9px; border-radius: 1px;
+    background: rgba(0,0,0,.22); transform-origin: 1px calc(var(--R) * 1px - 8px);
+  }
+  .dial i.major { height: 17px; background: #141416; }
+  .dial b {
+    position: absolute; left: calc(var(--R) * 1px); top: 32px; transform-origin: 0 calc(var(--R) * 1px - 32px);
+    font: 600 13px/1 "Natoena", ui-monospace, monospace; letter-spacing: .04em; color: #48484c; white-space: nowrap;
+  }
+  .needle { top: 0; }
+  .needle img {
+    width: 168px; height: 70px; object-fit: contain;
+    margin: 4px 0;
+    filter: url(#titleDetail) drop-shadow(0 2px 1px #0005);
+  }
+  .needle img[data-film="avengers-age-of-ultron"] {
+    filter: url(#removeBlack) url(#titleDetail) drop-shadow(0 2px 1px #0005);
+  }
+  .scrubber.with-logo { height: 174px; }
+  .scrubber.with-logo .dial { top: 88px; }
+  #credit[hidden] + .scrubber.with-logo { margin-top: -20px; }
+  .needle i { height: 30px; width: 3px; }
+
+  /* Background switch */
+  .toggle { display: flex !important; background: rgba(0,0,0,.045); border-color: rgba(0,0,0,.08); }
+  .toggle button { color: rgba(0,0,0,.55); font-size: 11px; letter-spacing: .06em; padding: 7px 12px; }
+  .toggle button.on { background: #141416; color: #fff; }
+  .top-r { display: flex; gap: 8px; align-items: center; }
+  .snd {
+    width: 33px; height: 33px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+    background: rgba(0,0,0,.045); border: 1px solid rgba(0,0,0,.08); color: #141416;
+  }
+  .snd .off { display: none; } .snd.muted .on { display: none; } .snd.muted .off { display: block; }
+
+  /* Gradient backdrop (dark): near-black, lit by the current suit's own colours. The suit stays the hero. */
+  .backdrop { position: absolute; inset: 0; z-index: -3; pointer-events: none; opacity: 0; transition: opacity .7s ease;
+    background: linear-gradient(155deg, rgb(var(--c1) / .32), rgb(var(--c1) / .045) 50%, #000 88%), #000;
+  }
+  .backdrop::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 66% 46% at 50% 47%, rgb(var(--c1)), rgb(var(--c1) / .5) 44%, transparent 92%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .screen[data-bg="gradient"]:not(.doom) .backdrop::before {
+      animation: studioDrift 14s ease-in-out infinite;
+    }
+  }
+  @keyframes studioDrift {
+    0%, 100% { transform: translate3d(-7%, 1%, 0) scale(1.02); }
+    33% { transform: translate3d(2%, -4%, 0) scale(1.09); }
+    66% { transform: translate3d(8%, 2%, 0) scale(1.04); }
+  }
+  .screen { transition: background-color .7s ease, color .5s ease; }
+  .screen[data-bg="gradient"] { background: #09090b; color: #f4f2ee; }
+  .screen[data-bg="gradient"] .backdrop { opacity: 1; }
+  .screen[data-bg="gradient"] .sb-icons svg { filter: none; }
+  .screen[data-bg="gradient"] .film { color: rgba(255,255,255,.6); }
+  .screen[data-bg="gradient"] .line { color: rgba(255,255,255,.74); }
+  .screen[data-bg="gradient"] .credit { color: rgba(255,255,255,.45); }
+  .screen[data-bg="gradient"] .chip,
+  .screen[data-bg="gradient"] .toggle,
+  .screen[data-bg="gradient"] .snd {
+    background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); color: rgba(255,255,255,.9);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .screen[data-bg="gradient"] .toggle button { color: rgba(255,255,255,.6); }
+  .screen[data-bg="gradient"] .toggle button.on { background: #f4f2ee; color: #111; }
+  .screen[data-bg="gradient"] .hint { color: rgba(255,255,255,.8); background: rgba(0,0,0,.4); box-shadow: none; }
+  .screen[data-bg="gradient"] .needle span { background: #f4f2ee; color: #111; }
+  .screen[data-bg="gradient"] .needle i { box-shadow: 0 0 10px var(--accent); }
+  .screen[data-bg="gradient"] .home::after { background: rgba(255,255,255,.85); }
+  .screen[data-bg="gradient"] .dial {
+    background: radial-gradient(closest-side, #141417 86%, #1c1c20 96%, #26262b);
+    box-shadow: 0 -1px 0 rgba(255,255,255,.12), 0 -14px 34px -10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .screen[data-bg="gradient"] .dial i { background: rgba(255,255,255,.46); }
+  .screen[data-bg="gradient"] .dial i.major { background: #f4f2ee; }
+  .screen[data-bg="gradient"] .dial b { color: #dedee2; }
+
+  /* Extra air between the title and the helmet */
+  .titles { padding-bottom: 6px; }
+
+  /* ── On a real phone: drop the frame, go full screen ─── */
+  @media (max-width: 600px) {
+    .desk { transform: none; gap: 0; }
+    .desk-note { display: none; }
+    .phone { width: 100vw; height: 100dvh; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+    .phone::before, .rail { display: none; }
+    .screen { width: 100%; height: 100%; border-radius: 0; }
+    .statusbar { height: env(safe-area-inset-top, 20px); min-height: 20px; padding: 0; }
+    .statusbar > * { display: none; }
+    .home { height: max(14px, env(safe-area-inset-bottom)); }
+    .home::after { display: none; }
+    .lights { top: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .hint { animation: none; } }
+  .screen.doom .backdrop {
+    background: linear-gradient(#010a05, #03170f 41%, #123722 64%, #010704 75%);
+  }
+  .screen.doom .backdrop::before {
+    background: radial-gradient(ellipse 42% 25% at 50% 31%, #007c513d, transparent),
+      radial-gradient(ellipse 80% 22% at 50% 60%, #39905544, transparent);
+  }
+  .screen.doom .toggle { display:none !important }
+  .doom .line { text-shadow:0 1px 3px #000,0 0 6px #000; }
+  .doom .name { color:#e5fff0 }
+  .doom .line, .doom .film { letter-spacing:.16em }
+  .doom .dial { box-shadow:0 -2px 24px #3cf89529 }
+  .doom .scrubber.with-logo::before {
+    content:""; position:absolute; inset:0 0 auto; height:86px; pointer-events:none;
+    mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);
+    background:linear-gradient(to bottom, transparent, #000e 25%, #000f 48%, #000e 68%, transparent);
+  }
+  .doom .needle img { transform:scale(1.25); }
+  .doom .needle i { background:#62ffab }
+  .doom-intro {
+    position:absolute; inset:0; z-index:99; pointer-events:none; display:grid; place-items:center;
+    isolation:isolate; overflow:hidden;
+    color:#edfff2; text-align:center; font-size:min(7.2vw,32px);
+    line-height:1.55; letter-spacing:.14em; grid-template:100% / 100%;
+  }
+  .doom-wave {
+    position:absolute; inset:-35% -12% -1%; z-index:-1;
+    background:radial-gradient(ellipse 126% 95% at 50% 100%,
+      #000 0%, #010705 47%, #000301 75%, #00170f 82%,
+      #005437 87%, #00bc72 91%, #83ffbf 93.5%, #caffdf 93.8%,
+      #27f89399 94.2%, #00db721a 97%, transparent 100%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .screen.doom .backdrop::before { animation: emeraldLight 9s ease-in-out infinite alternate; }
+  }
+  @keyframes emeraldLight {
+    from { opacity:.52 }
+    to { opacity:1 }
+  }
+  .doom-ash {
+    display:none; position:absolute; inset:19% 0 35%; z-index:-2;
+    pointer-events:none; overflow:hidden; container-type:size;
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .screen.doom > .doom-ash { display:block }
+    .doom-wave.titles-lit + .doom-ash {
+      display:block; inset:10% 0 0; z-index:-1;
+      mask-image:linear-gradient(90deg,#000 12%,transparent 31% 69%,#000 88%);
+      animation:titleGlow var(--card-time) ease-in-out both;
+    }
+    .doom-ash i {
+      position:absolute; bottom:0; width:var(--size); height:calc(var(--size) * 1.75);
+      border-radius:85% 15% 65% 35%; background:#40f390; box-shadow:0 0 5px #00ee74aa;
+      animation:ashRise var(--life) linear infinite;
+    }
+    .doom-ash i:nth-child(3n) { background:#000; box-shadow:none }
+    .doom-ash i:nth-child(4n) { background:#0d9f50; box-shadow:none }
+  }
+  @keyframes ashRise {
+    0% { opacity:0; transform:translate(0,0) rotate(-20deg) }
+    18% { opacity:.96; transform:translate(var(--wind),-18cqh) rotate(35deg) }
+    46% { opacity:.62; transform:translate(calc(-.6 * var(--wind)),-46cqh) rotate(-45deg) }
+    68% { opacity:.82; transform:translate(var(--wind),-68cqh) rotate(15deg) }
+    100% { opacity:0; transform:translate(calc(2 * var(--wind)),-100cqh) rotate(140deg) scale(.45) }
+  }
+  .screen.doom.arriving .doom-wave { background:#000; }
+  /* One continuous pool of light across both title cards and their pause. */
+  .doom-wave.titles-lit::after {
+    content:""; position:absolute; inset:auto -15% 0; height:49%;
+    background:
+      radial-gradient(ellipse 45% 96% at 50% 100%, #078251cc, transparent 100%),
+      linear-gradient(to top, #00351e, #002318aa 46%, transparent 98%);
+    animation:titleGlow var(--card-time) ease-in-out both;
+  }
+  @keyframes titleGlow {
+    0%,100% { opacity:0 }
+    14%,84% { opacity:.85 }
+    50% { opacity:1 }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .doom-wave.titles-lit::after {
+      animation:titleGlow var(--card-time) ease-in-out both, titleDrift 5s ease-in-out infinite alternate;
+    }
+  }
+  @keyframes titleDrift {
+    from { transform:translate3d(-13%,6%,0) }
+    to { transform:translate3d(13%,0,0) }
+  }
+  /* The black mask and luminous edge travel together over the live scene. */
+  .doom-intro.descending { transform:scaleY(-1) }
+  .doom-intro.descending .doom-wave, .screen.doom.arriving .doom-wave.unveil {
+    background:radial-gradient(ellipse 126% 95% at 50% 100%,
+      transparent 76%, #003b211a 81%, #00985866 87%, #00bc72cc 91%,
+      #83ffbf 93.5%, #caffdf 93.8%, #16b76a 94.2%, #01321d 96%, #000 100%);
+  }
+  .doom-intro.descending .doom-wave::before, .doom-wave.unveil::before {
+    content:""; position:absolute; inset:-100% 0 calc(100% - 1px); background:#000;
+  }
+  .screen.arriving > :is(.top,.credit,.stage) { pointer-events:none }
+  .doom-intro span {
+    grid-area:1/1; opacity:0; text-shadow:0 0 30px #00da7766;
+    place-self:center; text-align:center; white-space:nowrap;
+    padding-inline-start:.14em;
+  }
+  .doom-intro[hidden] { display:none }
+  .doom-intro span::before,.doom-intro span::after {
+    content:""; display:block; width:38px; height:1px; margin:24px auto; transform:translateX(-.07em); background:#adffce99;
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="titleDetail" color-interpolation-filters="sRGB">
+      <feConvolveMatrix order="3" kernelMatrix="0 -1 0 -1 12 -1 0 -1 0" divisor="8" preserveAlpha="true"/>
+    </filter>
+    <filter id="removeBlack" color-interpolation-filters="sRGB">
+    <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  4 4 4 0 -.55"/>
+  </filter></defs>
+</svg>
+<div class="desk">
+  <div class="phone">
+    <div aria-hidden="true"><i class="rail action"></i><i class="rail volume"></i><i class="rail power"></i><i class="rail camera-control"></i></div>
+    <main class="screen" id="screen" data-mode="scene" data-bg="gradient">
+      <div class="hall" aria-hidden="true">
+        <div class="lights"><i style="left:12%"></i><i style="left:31%"></i><i style="left:50%"></i><i style="left:69%"></i><i style="left:88%"></i></div>
+      </div>
+      <div class="glow"></div>
+      <div class="backdrop" aria-hidden="true"></div>
+      <div class="doom-ash" id="doomAsh" aria-hidden="true"></div>
+      <canvas id="hallCanvas"></canvas>
+
+      <div class="statusbar" aria-hidden="true">
+        <span id="clock">9:41</span>
+        <span class="island"></span>
+        <span class="sb-icons">
+          <svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="#fff"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.2-1.3A10.4 10.4 0 0 0 8 .4 10.4 10.4 0 0 0 .8 3.3L2 4.6a8.6 8.6 0 0 1 6-2.4Zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3A6.7 6.7 0 0 0 8 4a6.7 6.7 0 0 0-4.6 1.8l1.2 1.3c.9-.8 2.1-1.3 3.4-1.3ZM8 9.4l1.9-2A2.9 2.9 0 0 0 8 6.7c-.7 0-1.4.3-1.9.7L8 9.4Z"/></svg>
+          <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="#fff" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2" fill="#fff"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="#fff" fill-opacity=".4"/></svg>
+        </span>
+      </div>
+
+      <header class="top">
+        <div class="top-r"><span class="chip" id="mark">01 / 01</span>
+          <a class="model-info" href="credits.html" target="_blank" rel="noopener" aria-label="Model credits" title="Model credits">ⓘ</a>
+        </div>
+        <div class="top-r">
+          <div class="toggle" role="group" aria-label="Background">
+            <button data-bg="minimal">Minimal</button>
+            <button class="on" data-bg="gradient">Gradient</button>
+          </div>
+          <button class="snd" id="snd" aria-label="Sound on/off">
+            <svg class="on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+            <svg class="off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="titles" id="titles" aria-live="polite">
+        <div class="film" id="film"><img class="film-logo" id="filmLogo" alt="" hidden><span id="filmText">Iron Man</span></div>
+        <h1 class="name" id="name">Mark 1</h1>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="set" aria-hidden="true">
+          <div class="floor"></div>
+          <div class="wall" id="wall"><div class="trim"></div></div>
+          <div class="spot"></div>
+          <svg class="podium" viewBox="0 0 330 130">
+            <defs>
+              <pattern id="grate" width="5" height="3" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="1.5" r=".85" fill="#000" opacity=".6"/></pattern>
+              <linearGradient id="pdTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b4c50"/><stop offset="1" stop-color="#232427"/></linearGradient>
+              <linearGradient id="pdSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#202023"/><stop offset="1" stop-color="#08080a"/></linearGradient>
+              <radialGradient id="pdPlate" cx=".5" cy=".35" r=".65"><stop offset="0" stop-color="#e2e4e6"/><stop offset="1" stop-color="#6a6e73"/></radialGradient>
+              <filter id="pdGlow" x="-.3" y="-2" width="1.6" height="5"><feGaussianBlur stdDeviation="3.2"/></filter>
+            </defs>
+            <path d="M10 66v14a155 40 0 0 0 310 0V66Z" fill="url(#pdSide)"/>
+            <ellipse cx="165" cy="66" rx="155" ry="40" fill="url(#pdTop)"/>
+            <ellipse cx="165" cy="66" rx="155" ry="40" fill="url(#grate)"/>
+            <ellipse cx="165" cy="66" rx="154.5" ry="39.5" fill="none" stroke="#77797d"/>
+            <path d="M26 66H92M238 66H304" stroke="#0e0e10" stroke-width="8" stroke-linecap="round"/>
+            <path d="M26 64H92M238 64H304" stroke="#5c5e62" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M159 80l-4 24h20l-4-24Z" fill="#0e0e10"/>
+            <path d="M95 58v8a70 18 0 0 0 140 0v-8Z" fill="#131315"/>
+            <ellipse cx="165" cy="58" rx="70" ry="18" fill="#2b2c2f" stroke="#85878b"/>
+            <ellipse cx="165" cy="58" rx="61" ry="14.5" fill="none" stroke="var(--accent)" stroke-width="3.5" filter="url(#pdGlow)"/>
+            <ellipse cx="165" cy="58" rx="61" ry="14.5" fill="none" stroke="var(--accent)" stroke-width="1.3"/>
+            <ellipse cx="165" cy="58" rx="40" ry="9.5" fill="url(#pdPlate)"/>
+            <ellipse cx="165" cy="58" rx="40" ry="9.5" fill="url(#grate)" opacity=".5"/>
+            <path d="M140 105h50l4 8h-58Z" fill="#2b2c2f"/>
+            <path d="M136 113h58l4 8h-66Z" fill="#202124"/>
+            <path d="M132 121h66l4 8h-74Z" fill="#17181a"/>
+          </svg>
+        </div>
+        <div class="shadow"></div>
+        <div class="suits" id="suits"><canvas id="suitCanvas"></canvas><div class="scan" id="scan"></div></div>
+        <div class="hint" id="hint">Turn the dial below to suit up</div>
+      </div>
+
+      <p class="line" id="line"></p>
+      <a class="credit" id="credit" hidden target="_blank" rel="noopener"></a>
+
+      <div class="scrubber" id="scrubber" role="slider" tabindex="0" aria-label="Suit timeline">
+        <div class="dial" id="dial"></div>
+        <div class="needle"><img id="needleLogo" hidden alt=""><span id="needleLabel">2008</span><i></i></div>
+      </div>
+
+      <div class="home"></div>
+      <div class="doom-intro" id="doomIntro" role="status" hidden><span>The moment</span><span>we’ve all been<br>waiting for</span><div class="doom-wave" aria-hidden="true"></div></div>
+    </main>
+  </div>
+  <p class="desk-note">Turn the bottom dial to change suits</p>
+</div>
+
+<script src="suits.js?v=16"></script>
+<script src="js/grade.js?v=17"></script>
+<script src="js/suit-gl.js"></script>
+<script>
+(async () => {
+  try { const b0 = localStorage.getItem('suitBg'); if (b0) { document.getElementById('screen').dataset.bg = b0; document.querySelectorAll('.toggle button').forEach((x) => x.classList.toggle('on', x.dataset.bg === b0)); } } catch (e) {}   // no fade on load
+  // Only suits whose image exists go on the timeline; drop a new file in assets/suits/ and it appears.
+  const ALL = window.SUITS;
+  const found = await Promise.all(ALL.map((s) => new Promise((res) => {
+    if (!s.img) return res(s.id === 'doom');
+    const probe = new Image(); let tries = 0;
+    probe.onload = () => res(true);
+    probe.onerror = () => (++tries < 3 ? setTimeout(() => (probe.src = `${s.img}?retry=${tries}`), 250 * tries) : res(false));
+    probe.src = s.img;
+  })));
+  let S = ALL.filter((_, i) => found[i]);
+  if (S.length < 2) S = ALL; // no real images yet → show placeholders for everything
+  const N = S.length;
+  const R = 330, ANG = 9;                         // dial radius (px) and degrees per suit
+  const SPACING = R * ANG * Math.PI / 180;        // px of drag per suit on the dial (arc length)
+  const SWIPE = 150;    // px per suit when swiping the stage
+  const $ = (id) => document.getElementById(id);
+  const screen = $('screen'), suitsEl = $('suits'), dial = $('dial'), scrubber = $('scrubber'), stage = $('stage');
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  S.forEach((s) => { s._glow = hex(s.glow); });
+  const wall = $('wall'), scan = $('scan');
+  const BAY = 100; // px between display cases
+
+  /* ── Placeholder silhouettes (used until real images exist) ── */
+  function placeholder(s) {
+    const c = s.colors, glow = 'filter="url(#g)"';
+    let body;
+    if (s.shape === 'doom') {
+      body = `
+        <path d="M150 36C104 36 86 92 84 138L58 444H242L216 138C214 92 196 36 150 36Z" fill="${c.body}"/>
+        <path d="M84 138L58 444H82L104 150Z M216 138L242 444H218L196 150Z" fill="#000" opacity=".25"/>
+        <path d="M150 46C118 46 106 80 106 112H194C194 80 182 46 150 46Z" fill="#000" opacity=".35"/>
+        <rect x="116" y="128" width="68" height="300" rx="16" fill="${c.trim}"/>
+        <rect x="116" y="226" width="68" height="14" fill="#1d1f1d" opacity=".7"/>
+        <rect x="143" y="227" width="14" height="12" rx="2" fill="${c.eyes}" opacity=".6"/>
+        <rect x="126" y="60" width="48" height="62" rx="18" fill="#b9bec2"/>
+        <path d="M150 64V120" stroke="#8d9297" stroke-width="2"/>
+        <rect x="134" y="82" width="12" height="5" rx="2" fill="${c.eyes}" ${glow}/>
+        <rect x="154" y="82" width="12" height="5" rx="2" fill="${c.eyes}" ${glow}/>
+        <rect x="140" y="104" width="20" height="3" rx="1.5" fill="#1d1f1d"/>`;
+    } else {
+      const reactor = s.reactor === 'triangle'
+        ? `<path d="M150 141L162 161H138Z" fill="${c.eyes}" ${glow}/>`
+        : `<circle cx="150" cy="152" r="10" fill="${c.eyes}" ${glow}/>`;
+      const bulky = s.shape === 'bulky' ? 'transform="translate(150 434) scale(1.34 1) translate(-150 -434)"' : '';
+      body = `<g ${bulky}>
+        <rect x="112" y="262" width="34" height="170" rx="14" fill="${c.body}"/>
+        <rect x="154" y="262" width="34" height="170" rx="14" fill="${c.body}"/>
+        <rect x="116" y="330" width="26" height="22" rx="8" fill="${c.trim}"/>
+        <rect x="158" y="330" width="26" height="22" rx="8" fill="${c.trim}"/>
+        <rect x="110" y="404" width="38" height="30" rx="10" fill="${c.trim}"/>
+        <rect x="152" y="404" width="38" height="30" rx="10" fill="${c.trim}"/>
+        <rect x="64" y="138" width="28" height="128" rx="13" fill="${c.body}"/>
+        <rect x="208" y="138" width="28" height="128" rx="13" fill="${c.body}"/>
+        <rect x="62" y="236" width="32" height="34" rx="11" fill="${c.trim}"/>
+        <rect x="206" y="236" width="32" height="34" rx="11" fill="${c.trim}"/>
+        <rect x="98" y="118" width="104" height="156" rx="28" fill="${c.body}"/>
+        <circle cx="94" cy="134" r="22" fill="${c.body}"/>
+        <circle cx="206" cy="134" r="22" fill="${c.body}"/>
+        <rect x="120" y="190" width="60" height="62" rx="12" fill="${c.trim}" opacity=".9"/>
+        <path d="M128 204H172M128 218H172M128 232H172" stroke="${c.body}" stroke-width="3" opacity=".45"/>
+        ${reactor}
+        <rect x="123" y="50" width="54" height="66" rx="24" fill="${c.body}"/>
+        <rect x="130" y="64" width="40" height="48" rx="15" fill="${c.trim}"/>
+        <rect x="135" y="80" width="12" height="4" rx="2" fill="${c.eyes}" ${glow}/>
+        <rect x="153" y="80" width="12" height="4" rx="2" fill="${c.eyes}" ${glow}/>
+      </g>`;
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="840" viewBox="0 20 300 420">
+      <defs><filter id="g" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation="2.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      ${body}
+      <text x="150" y="32" text-anchor="middle" font-family="Menlo,monospace" font-size="10" letter-spacing="2"
+        fill="#fff" fill-opacity=".3">${s.shape === 'doom' ? '' : 'PLACEHOLDER · '+s.mark}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  /* ── Build display cases (Hall mode) ── */
+  const PAD = 3; // empty cases before the first and after the last suit
+  const bays = [];
+  for (let k = -PAD; k < N + PAD; k++) {
+    const b = document.createElement('div'); b.className = 'bay';
+    const m = new Image(); m.alt = ''; m.draggable = false; m.decoding = 'async';
+    if (k >= 0 && k < N) b.appendChild(m);
+    wall.appendChild(b);
+    bays.push({ b, m, k });
+  }
+
+  /* ── Build suit layers ── */
+  const imgs = S.map((s, i) => {
+    const im = new Image();
+    im.alt = i === 0 ? 'Iron Man suits through the years' : '';
+    im.draggable = false; im.decoding = 'async'; im.style.zIndex = i;
+    im.onload = () => { bays[i + PAD].m.src = im.src; };
+    im.onerror = () => {
+      if (s.img && !im.dataset.retry) { im.dataset.retry = '1'; setTimeout(() => (im.src = `${s.img}?retry=1`), 300); return; }
+      if (!im.dataset.ph) { im.dataset.ph = '1'; im.src = placeholder(s); }
+    };
+    im.src = s.img || placeholder(s);
+    suitsEl.appendChild(im);
+    return im;
+  });
+
+  /* ── WebGL renderer (3D turn + nanotech morph); <img> layers are the fallback ── */
+  let gl3d = null;
+  const loaded = (im) => new Promise((r) => {
+    const chk = () => (im.complete && im.naturalWidth ? r() : im.addEventListener('load', chk, { once: true }));
+    chk();
+  });
+  let hall = null; // three.js hall (preferred); gl3d is the 2D fallback
+  const hallReady = Promise.all(imgs.map(loaded)).then(() => {
+    if (new URLSearchParams(location.search).has('flat')) return null;
+    return import('./js/hall3d.js?v=46').then(m => m.createHall($('hallCanvas'), S, imgs, requestDraw));
+  }).catch(error => console.warn('3D hall unavailable', error)).then(h => {
+    if (h) {
+      hall = h;
+      screen.classList.add('three');
+      return;
+    }
+    gl3d = window.SuitGL && window.SuitGL.create($('suitCanvas'), imgs);
+    if (gl3d) suitsEl.classList.add('gl');
+  });
+  hallReady.then(requestDraw);
+  const freeSpin = () => !!hall && hall.isModel(Math.round(clamp(pos, 0, N - 1)));
+
+  /* ── Build the dial: ticks all round the rim (a major one per suit), each suit's tick labelled with its year ── */
+  scrubber.style.setProperty('--R', R);
+  const STEPS = Math.round(360 / (ANG / 4));
+  for (let k = 0; k < STEPS; k++) {
+    const el = document.createElement('i');
+    if (k % 4 === 0 && k / 4 < N) el.className = 'major';
+    el.style.transform = `rotate(${k * ANG / 4}deg)`;
+    dial.appendChild(el);
+  }
+  for (let i = 0; i < N; i++) {
+    const y = document.createElement('b');
+    y.textContent = S[i].year;
+    y.style.transform = `rotate(${i * ANG}deg) translateX(-50%)`;
+    dial.appendChild(y);
+  }
+
+  /* ── Backdrop colours (gradient mode) ── */
+  // Match the spotlight intensity across bright silver and deep red finishes.
+  S.forEach(s => {
+    const body = hex(s.colors?.body || s.glow);
+    const peak = Math.max(1, ...body);
+    const brightness = Math.min(...body) / peak > .7 ? 84 : 103;
+    // Keep the strongest armor reds distinct from the studio behind them.
+    const saturation = s.id === 'mk44' ? .22 : .69;
+    const neutral = .25;
+    s._c1 = body.map(v => Math.round(brightness * (neutral + saturation * (v / peak - neutral))));
+  });
+  const bgBtns = document.querySelectorAll('.toggle button');
+  const setBg = (v) => { requestDraw(); screen.dataset.bg = v; bgBtns.forEach((x) => x.classList.toggle('on', x.dataset.bg === v)); try { localStorage.setItem('suitBg', v); } catch (e) {} };
+  bgBtns.forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); setBg(b.dataset.bg); }));
+
+  /* ── Sound: mechanical dial ticks and the transition sound (assets/sfx/transition-1213.mp3) during the final glide.
+        Starts on the first touch (browser rule). ── */
+  const sfx = (() => {
+    let ac = null, out = null, muted = false, transitionSound = null, activeCue = null;
+    try { muted = localStorage.getItem('suitMute') === '1'; } catch (e) {}
+    const suitGain = 0.85;
+    const dialGain = suitGain * 0.05;
+    const score = new Audio('assets/sfx/doom-intro.mp3?v=original-1518');
+    const iron = new Audio('assets/sfx/back-in-black.mp3?v=riff');
+    const musicLevel = suitGain * .10;
+    let onDoom = false, pauseTimer, ironGain, doomGain;
+    for (const track of [iron, score]) {
+      track.preload = 'auto';
+      track.loop = true;
+    }
+    function connectMusic(track, level) {
+      const gain = ac.createGain();
+      gain.gain.value = level;
+      ac.createMediaElementSource(track).connect(gain).connect(out);
+      return gain.gain;
+    }
+    function playScore() {
+      const track = onDoom ? score : iron;
+      if (!ac || !track.paused) return;
+      track.play().catch(error => {
+        // Retry blocked playback on the next interaction.
+        if (error.name !== 'AbortError' && error.name !== 'NotAllowedError')
+          console.warn('Could not play soundtrack', error);
+      });
+    }
+    function switchMusic(doom) {
+      if (doom === onDoom) return;
+      onDoom = doom;
+      clearTimeout(pauseTimer);
+      if (!ac) return;
+      // Restart Doom even if the user reverses the dial mid-crossfade.
+      if (doom) score.currentTime = scoreStartMs / 1000;
+      playScore();
+      const now = ac.currentTime;
+      ironGain.setTargetAtTime(doom ? 0 : musicLevel, now, .14);
+      doomGain.setTargetAtTime(doom ? musicLevel : 0, now, .14);
+      pauseTimer = setTimeout(() => {
+        if (doom) iron.pause();
+        else {
+          score.pause();
+          score.currentTime = 0;
+        }
+      }, 850);
+    }
+    async function loadSound(file) {
+      const response = await fetch('assets/sfx/' + file);
+      if (!response.ok) throw new Error('Audio HTTP ' + response.status);
+      const decoder = ac || new OfflineAudioContext(2, 1, 44100);
+      return decoder.decodeAudioData(await response.arrayBuffer());
+    }
+    const impactAt = .4; // Start the impact with the shake and let the tail ring out.
+    let click, nextClick = 0;
+    let loading = false;
+    async function loadTransition() {
+      if (loading || transitionSound) return;
+      loading = true;
+      try {
+        transitionSound = await loadSound('transition-1213.mp3');
+      } catch (error) {
+        console.warn('Could not load suit transition', error);
+      } finally {
+        loading = false;
+      }
+    }
+    loadTransition();
+    const start = () => {
+      if (ac) {
+        if (ac.state !== 'running') ac.resume();
+        playScore();
+        loadTransition();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      ac = new AC(); out = ac.createGain(); out.gain.value = muted ? 0 : 0.9; out.connect(ac.destination);
+      ironGain = connectMusic(iron, onDoom ? 0 : musicLevel);
+      doomGain = connectMusic(score, onDoom ? musicLevel : 0);
+      playScore();
+      // Short spring strike followed by the quieter return of the pawl.
+      click = ac.createBuffer(1, Math.ceil(ac.sampleRate * .045), ac.sampleRate);
+      const data = click.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        const t = i / ac.sampleRate, noise = Math.random() * 2 - 1;
+        const strike = t => Math.exp(-t * 155) * (.45 * Math.sin(5800*t) + .22 * Math.sin(15100*t))
+          + noise * Math.exp(-t * 520) * .6;
+        data[i] = strike(t) + (t >= .009 ? .38 * strike((t-.009)*.78) : 0);
+      }
+      if (ac.state !== 'running') ac.resume();
+      loadTransition();
+    };
+    return {
+      switchMusic,
+      get scoreMs() {
+        if (!onDoom || muted || score.paused || score.readyState < 2 || ac?.state !== 'running') return null;
+        return score.currentTime * 1000;
+      },
+      start, get muted() { return muted; },
+      setMuted(m) {
+        muted = m;
+        if (out) out.gain.setTargetAtTime(m ? 0 : .9, ac.currentTime, .006);
+        if (!m) playScore();
+        try { localStorage.setItem('suitMute', m ? '1' : '0'); } catch (e) {} },
+      tick() {
+        if (!ac || muted || ac.state !== 'running') return;
+        if (ac.currentTime < nextClick) return;
+        const src = ac.createBufferSource(), gain = ac.createGain();
+        src.buffer = click;
+        src.playbackRate.value = 1 + Math.random() * .055;
+        gain.gain.value = dialGain;
+        src.connect(gain).connect(out);
+        src.start();
+        nextClick = ac.currentTime + .018;
+      },
+      stopCue() {
+        if (!activeCue) return;
+        const {src,g} = activeCue;
+        g.gain.setValueAtTime(suitGain, ac.currentTime);
+        g.gain.linearRampToValueAtTime(0, ac.currentTime + .006);
+        src.stop(ac.currentTime + .006);
+        activeCue = null;
+      },
+      playCue(impact) {
+        if (!ac || muted || !transitionSound) return;
+        const src = ac.createBufferSource(), g = ac.createGain();
+        src.buffer = transitionSound;
+        if (!impact) activeCue = {src,g};
+        g.gain.setValueAtTime(suitGain, ac.currentTime);
+        src.connect(g).connect(out);
+        if (impact) src.start(ac.currentTime, impactAt);
+        else src.start(ac.currentTime, 0, impactAt);
+      },
+    };
+  })();
+  const sndBtn = $('snd');
+  sndBtn.classList.toggle('muted', sfx.muted);
+  let soundTaps = 0;
+  try {
+    const saved = Number(localStorage.getItem('suitSoundTaps'));
+    if (Number.isInteger(saved) && saved >= 0 && saved <= 100) soundTaps = saved;
+  } catch {}
+  $('credit').hidden = soundTaps < 100;
+  sndBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    sfx.start();
+    sfx.setMuted(!sfx.muted);
+    sndBtn.classList.toggle('muted', sfx.muted);
+    if (soundTaps < 100) {
+      soundTaps++;
+      $('credit').hidden = soundTaps < 100;
+      try { localStorage.setItem('suitSoundTaps', String(soundTaps)); } catch {}
+    }
+  });
+  for (const ev of ['pointerdown', 'keydown', 'wheel']) addEventListener(ev, () => sfx.start(), { passive: true });
+  try { const saved = localStorage.getItem('suitBg'); if (saved) setBg(saved); } catch (e) {}
+
+  /* ── Screen shake: a short, small jolt timed with the transition sound (skipped if the user prefers less motion). ── */
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function shake() {
+    if (calm.matches) return;
+    // Ease through each turn and let the rebound fade to rest.
+    const offsets = [[0, 0], [-1.8, .85], [.95, -.45], [-.33, .16], [0, 0]];
+    screen.animate(offsets.map(([x, y]) => ({
+      transform: `translate(${x}px, ${y}px)`,
+      easing: 'ease-in-out'
+    })), { duration: 220 });
+  }
+
+  /* ── State + physics ── */
+  let pos = 0, vel = 0, target = 0, drag = null, lastIdx = -1, interacted = false, wheelTimer;
+  const suitAngles = new Float64Array(N);
+  let turnDrag = null;
+  let speed = 0, prevPos = 0, lockedIdx = -1;   // live speed (suits/s) for lean
+
+  const intro = $('doomIntro');
+  let previousBg, chapter = 0, enteringDoom = false;
+  // Start at varied heights so the wave uncovers a room already in motion.
+  const ash = $('doomAsh');
+  for (let i = 0; i < 44; i++) {
+    const fleck = document.createElement('i');
+    const side = 4 + Math.random() * 33;
+    fleck.style.left = (i % 2 ? side : 100 - side) + '%';
+    fleck.style.setProperty('--size', (.9 + Math.random() * 1.6) + 'px');
+    fleck.style.setProperty('--wind', (Math.random() * 32 - 16) + 'px');
+    fleck.style.setProperty('--life', (6 + Math.random() * 7) + 's');
+    fleck.style.animationDelay = (-Math.random() * 13) + 's';
+    ash.appendChild(fleck);
+  }
+  const wave = intro.querySelector('.doom-wave');
+  const titleAsh = ash.cloneNode(true);
+  titleAsh.removeAttribute('id');
+  wave.after(titleAsh);
+  const unveilFrames = [
+    {transform:'translate3d(0,100%,0) rotate(0deg)'},
+    {transform:'translate3d(0,-8%,0) rotate(0deg)'}
+  ];
+  const waveFrames = [
+    {transform:'translate3d(0,81%,0) rotate(-4deg)'},
+    {transform:'translate3d(0,0,0) rotate(0deg)'}
+  ];
+  // CapCut 00:00:15:18 at 30 fps, measured on the original recording.
+  const scoreStartMs = 6000, figureAtMs = 15600;
+  const waveMs = 2000;
+  // At 36% of this eased sweep the bright rim reaches the boots (~75% height).
+  const sweepAtMs = figureAtMs - waveMs * .36;
+  let activeSweep = null;
+  async function setChapter(isDoom) {
+    const token = ++chapter;
+    sfx.switchMusic(isDoom);
+    if (isDoom) hallReady.then(() => { if (token === chapter) hall?.prepare(N - 1); });
+    enteringDoom = isDoom;
+    const wasDoom = screen.classList.contains('doom');
+    const coverOpacity = intro.hidden ? 0 : Number(getComputedStyle(intro).opacity);
+    let progress = null;
+    if (activeSweep) {
+      const timing = activeSweep.effect.getTiming();
+      const fraction = clamp((activeSweep.currentTime - timing.delay) / timing.duration, 0, 1);
+      progress = timing.direction === 'reverse' ? 1 - fraction : fraction;
+    }
+    intro.getAnimations({subtree:true}).forEach(a => a.cancel());
+    wave.classList.remove('unveil','titles-lit');
+    activeSweep = null;
+    intro.hidden = false;
+    intro.style.opacity = 1;
+
+    if (!isDoom && wasDoom && !calm.matches && coverOpacity < 1) {
+      // Darken Doom before changing the scene beneath the returning wave.
+      const cover = intro.animate([{opacity:coverOpacity},{opacity:1}],
+        {duration:320*(1-coverOpacity), easing:'ease-in-out'});
+      await cover.finished.catch(() => {});
+      if (token !== chapter) return;
+    }
+    if (!isDoom) {
+      screen.classList.remove('doom','arriving');
+      screen.dataset.bg = previousBg;
+      requestDraw();
+    } else if (!wasDoom) {
+      previousBg = screen.dataset.bg;
+    }
+    if (!calm.matches && !(isDoom && wasDoom)) {
+      // Mirror the entire reveal about the screen centre, including its black mask.
+      // On interruption, rewind the active geometry without jumping to a new arc.
+      if (progress == null) intro.classList.toggle('descending', !isDoom);
+      const frames = intro.classList.contains('descending') ? [...unveilFrames].reverse() : waveFrames;
+      const delay = isDoom && progress == null ? 250 : 0;
+      const sweep = wave.animate(frames, {
+        delay, duration:1250, fill:'both', direction:isDoom ? 'normal' : 'reverse',
+        easing:'cubic-bezier(.42,0,.38,1)'
+      });
+      activeSweep = sweep;
+      if (progress != null) sweep.currentTime = 1250 * (isDoom ? progress : 1-progress);
+      await sweep.finished.catch(() => {});
+      if (token !== chapter) return;
+      activeSweep = null;
+      sweep.cancel();
+    }
+    if (!isDoom) {
+      intro.hidden = true;
+      return;
+    }
+    intro.classList.remove('descending');
+    screen.classList.add('doom','arriving');
+    screen.dataset.bg = 'gradient';
+    requestDraw();
+
+    turnDrag = null;
+    // Share the lead-in between both cards, keeping the pause and the second wave.
+    const cardStart = sfx.scoreMs;
+    const timed = !calm.matches && cardStart !== null;
+    const cardGapMs = 1000;
+    const fadeMs = calm.matches ? 100 : timed ? 1000 : 550;
+    const duration = timed
+      ? Math.max(2500, (sweepAtMs - cardStart - cardGapMs - 250) / 2)
+      : 2000 + 2 * fadeMs;
+    const holdMs = duration - 2 * fadeMs;
+    intro.style.setProperty('--card-time', (2 * duration + cardGapMs) + 'ms');
+    wave.classList.add('titles-lit');
+    for (const [index, line] of intro.querySelectorAll('span').entries()) {
+      const fade = line.animate([
+        {opacity:0, easing:'ease-in-out'},
+        {opacity:1, offset:fadeMs / duration},
+        {opacity:1, offset:(fadeMs + holdMs) / duration, easing:'ease-in-out'},
+        {opacity:0}
+      ], {duration, delay:index === 0 ? 0 : cardGapMs});
+      await fade.finished.catch(() => {});
+      if (token !== chapter) return;
+    }
+    wave.classList.remove('titles-lit');
+    await hallReady;
+    if (token !== chapter) return;
+    await hall?.prepare(N - 1);
+    if (token !== chapter) return;
+    // The scene is already rendered at full brightness. Only the mask moves.
+    requestDraw();
+    const musicMs = timed ? sfx.scoreMs : null;
+    const durationMs = calm.matches ? 200 : waveMs;
+    const delay = musicMs === null ? 250 : sweepAtMs - musicMs;
+    if (!calm.matches) wave.classList.add('unveil');
+    const reveal = (calm.matches ? intro : wave).animate(
+      calm.matches ? [{opacity:1}, {opacity:0}] : unveilFrames,
+      {delay, duration:durationMs, fill:'both', easing:'cubic-bezier(.37,0,.63,1)'});
+    // Correct for buffering without driving the WebGL renderer every frame.
+    if (musicMs !== null) {
+      const sync = () => {
+        if (chapter !== token || reveal.playState !== 'running') return;
+        const clock = sfx.scoreMs;
+        if (clock === null) return;
+        const elapsed = clock - musicMs;
+        if (Math.abs(reveal.currentTime - elapsed) > 32) reveal.currentTime = elapsed;
+        requestAnimationFrame(sync);
+      };
+      requestAnimationFrame(sync);
+    }
+    await reveal.finished.catch(() => {});
+    if (token !== chapter) return;
+    intro.hidden = true;
+    reveal.cancel();
+    wave.classList.remove('unveil');
+    screen.classList.remove('arriving');
+  }
+
+  // Add one local logo per movie. Suits in the same film share its artwork.
+  const logos = new Map();
+  for (const [slug, file] of Object.entries(window.MOVIE_LOGOS || {})) {
+    const image = new Image();
+    image.onload = () => {
+      logos.set(slug, image);
+      if ($('needleLogo').dataset.film === slug) showLogo(slug);
+    };
+    image.src = 'assets/logos/' + file;
+  }
+  function showLogo(slug) {
+    const badge = $('needleLogo'), logo = logos.get(slug);
+    badge.dataset.film = slug;
+    if (logo && badge.src !== logo.src) badge.src = logo.src;
+    badge.hidden = !logo;
+    $('needleLabel').hidden = !!logo;
+    scrubber.classList.toggle('with-logo', !!logo);
+  }
+  let lastTick;
+  function render() {
+    const dialPos = clamp(pos, 0, N - 1);
+    const finale = S[Math.round(dialPos)].id === 'doom';
+    if (finale !== enteringDoom) setChapter(finale);
+    const p = screen.classList.contains('doom') ? N - 1 : Math.min(dialPos, N - 2);
+    const tick = Math.round(dialPos * 4);
+    if (interacted && lastTick !== undefined && tick !== lastTick) sfx.tick();
+    lastTick = tick;
+    const i0 = Math.min(N - 1, Math.floor(p)), i1 = Math.min(N - 1, i0 + 1), t = p - i0;
+
+    const scene = screen.dataset.mode === 'scene';
+    const dip = Math.sin(Math.PI * t);
+    if (!hall) {
+      imgs.forEach((im, i) => {
+        let o = 0, cp = 'none';
+        if (i === i0) o = 1;
+        else if (i === i1 && t > 0) {
+          // Hall: new suit "assembles" from the feet up behind a scan line. Suit: plain crossfade.
+          if (scene) { o = 1; cp = `inset(${((1 - t) * 100).toFixed(2)}% 0 0 0)`; } else o = t;
+        }
+        if (im._o !== o) { im.style.opacity = o; im._o = o; }
+        if (im._cp !== cp) { im.style.clipPath = cp; im._cp = cp; }
+      });
+      scan.style.top = ((1 - t) * 100).toFixed(2) + '%';
+      scan.style.opacity = scene ? Math.min(1, dip * 2.5).toFixed(3) : 0;
+  
+      // Display cases slide with the timeline; the current suit's case is empty (it's on the podium).
+      for (const { b, m, k } of bays) {
+        const d = k - pos, ad = Math.abs(d);
+        const vis = ad < 3.8;
+        if (b._v !== vis) { b.style.visibility = vis ? 'visible' : 'hidden'; b._v = vis; }
+        if (!vis) continue;
+        b.style.transform = `translateX(${(d * BAY).toFixed(1)}px) translateZ(${(ad * ad * 7).toFixed(1)}px) rotateY(${(-d * 18).toFixed(2)}deg)`;
+        m.style.opacity = Math.min(1, ad * 1.4).toFixed(3);
+      }
+      const over = pos - dialPos; // rubber-band overshoot
+      suitsEl.style.transform = `translateX(${-over * 40}px) scale(${1 - 0.045 * dip})`;
+  
+    }
+    const g = mix(S[i0]._glow, S[i1]._glow, t);
+    document.documentElement.style.setProperty('--glow', g.join(','));
+    {
+      const now = performance.now() / 1000;
+      const rot = suitAngles[Math.round(p)];
+      if (hall) hall.update({ i0, i1, t, rot, glow: g, mode: screen.dataset.mode, time: now, pos: p, vel: dialPos > N - 2 ? 0 : speed, bg: screen.dataset.bg });
+      else if (gl3d) gl3d.draw(i0, i1, t, rot, g, now);
+    }
+
+    dial.style.transform = `rotate(${(-pos * ANG).toFixed(3)}deg)`;
+    {
+      const c1 = mix(S[i0]._c1, S[i1]._c1, t);
+      document.documentElement.style.setProperty('--c1', c1.join(' '));
+    }
+
+    const idx = Math.round(p);
+    {
+      // Credit for the 3D model artist (the model may finish loading after the suit is shown)
+      const who = freeSpin() && (window.MODEL_CREDITS || {})[S[idx].id];
+      const model = S[idx].model;
+      const txt = who ? `${S[idx].id === 'doom' ? 'Scaled' : ['mk01','mk02'].includes(S[idx].id) ? 'Adapted' : 'Recolor'} · model by ${who} · ${S[idx].license || 'CC BY 4.0'}` : '';
+      const credit = $('credit');
+      if (credit.textContent !== txt) {
+        credit.textContent = txt;
+        if (who && model) credit.href = model.endsWith('.gltf') ? model.replace(/[^/]+$/, 'license.txt') : model.replace('.glb', '.txt');
+        else credit.removeAttribute('href');
+      }
+    }
+    if (idx !== lastIdx) {
+      const s = S[idx];
+      $('name').textContent = s.name;
+      // Film logo (falls back to the film's name); the year lives on the dial, so it isn't repeated here.
+      $('filmText').textContent = s.film;
+      const slug = s.film.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      $('line').textContent = s.line;
+      // Where you are in the collection (the suit's name is already the big title).
+      $('mark').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;
+      $('needleLabel').textContent = s.year;
+      showLogo(slug);
+      scrubber.setAttribute('aria-valuenow', idx + 1);
+      scrubber.setAttribute('aria-valuetext', `${s.name}, ${s.film}, ${s.year}`);
+      if (lastIdx !== -1) {
+        $('titles').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' });
+        $('line').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+        if (interacted && navigator.vibrate) navigator.vibrate(8);
+      }
+      lastIdx = idx;
+    }
+  }
+
+  let cueTarget = null;
+  // Coalesce input events. CSS handles ambient movement while WebGL sleeps.
+  let last = 0, pendingFrame = 0;
+  function requestDraw() {
+    if (!pendingFrame && !document.hidden) pendingFrame = requestAnimationFrame(loop);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      cancelAnimationFrame(pendingFrame);
+      pendingFrame = last = 0;
+    } else requestDraw();
+  });
+  $('hallCanvas').addEventListener('webglcontextrestored', requestDraw);
+  function loop(now) {
+    pendingFrame = 0;
+    const dt = last ? Math.min(0.032, (now - last) / 1000) : 1/60;
+    last = now;
+    if (!drag) {
+      // Under-damped spring: glides in, overshoots a touch and bounces back to rest.
+      // Two springs: a smooth guide eases in and out toward the target (no overshoot)…
+      gVel += (GK * (target - goal) - GC * gVel) * dt; goal += gVel * dt;
+      // …and the suits follow the guide on a softer, bouncy spring, so the bounce also eases in and out.
+      const acc = K * (goal - pos) - C * vel;
+      vel += acc * dt; pos += vel * dt;
+      if (Math.abs(target - pos) < 0.0005 && Math.abs(vel) < 0.002 && Math.abs(target - goal) < 0.0005 && Math.abs(gVel) < 0.002) {
+        pos = goal = target; vel = gVel = 0;
+      }
+    }
+    // live speed, smoothed (also while dragging)
+    const inst = dt > 0 ? (pos - prevPos) / dt : 0; prevPos = pos;
+    speed += (inst - speed) * Math.min(1, dt * 14);
+    // Finish the last fraction of a tick on the same frame as the checkpoint sound.
+    const released = !drag && wheelTimer === undefined && Number.isInteger(target);
+    const landing = Math.abs(target - pos) < 0.04 && Math.abs(vel) < 1.5;
+    if (cueTarget !== null && (!released || target !== cueTarget || landing)) {
+      sfx.stopCue();
+      cueTarget = null;
+    }
+    if (target !== N - 1 && released && !landing && interacted && lockedIdx !== target && cueTarget === null) {
+      cueTarget = target;
+      sfx.playCue(false);
+    }
+    if (released && landing && lockedIdx !== target) {
+      pos = goal = target;
+      vel = gVel = 0;
+      if (lockedIdx !== -1 && interacted) { if (target !== N - 1) sfx.playCue(true); shake(); }
+      lockedIdx = target;
+    }
+    if (Math.abs(speed) < .04 || (!drag && pos === target && !vel && !gVel)) speed = 0;
+    render();
+    if ((!drag && (pos !== target || goal !== target || vel || gVel)) || speed) {
+      requestDraw();
+    } else last = 0;
+  }
+
+  function touched() {
+    if (!interacted) { interacted = true; $('hint').classList.add('gone'); }
+  }
+  const K = 260, C = 13;   // follow spring: stiffness / damping (→ ~3% overshoot, a subtle bounce)
+  const GK = 200, GC = 28; // guide spring: critically damped (GC ≈ 2√GK) → smooth ease in / ease out
+  let goal = 0, gVel = 0;
+  const goTo = (i) => { requestDraw(); touched(); target = clamp(Math.round(i), 0, N - 1); };
+
+  /* ── Bottom dial ── */
+  function startDrag(e) {
+    if (!e.isPrimary || e.button !== 0) return;
+    clearTimeout(wheelTimer);
+    wheelTimer = undefined;
+    touched();
+    scrubber.setPointerCapture(e.pointerId);
+    drag = { x0: e.clientX, p0: pos, id: e.pointerId, moved: 0, samples: [[performance.now(), pos]] };
+    vel = 0; goal = pos; gVel = 0;
+  }
+  function moveDrag(e) {
+    if (drag?.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x0;
+    drag.moved = Math.max(drag.moved, Math.abs(dx));
+    let raw = drag.p0 - dx / SPACING;
+    if (raw < 0) raw *= 0.3; else if (raw > N - 1) raw = N - 1 + (raw - (N - 1)) * 0.3;
+    pos = raw;
+    requestDraw();
+    const now = performance.now();
+    drag.samples.push([now, pos]);
+    while (drag.samples.length > 2 && now - drag.samples[0][0] > 100) drag.samples.shift();
+  }
+  function endDrag(e) {
+    if (drag?.id !== e.pointerId) return;
+    const d = drag; drag = null;
+    requestDraw();
+    if (e.type === 'pointercancel' || d.moved < 5) {
+      const r = scrubber.getBoundingClientRect();
+      goTo(e.type === 'pointercancel' ? pos : pos + (e.clientX - r.left - r.width / 2) / SPACING);
+      vel = 0; goal = pos; gVel = 0; return;
+    }
+    const [t0, p0] = d.samples[0], [t1, p1] = d.samples[d.samples.length - 1];
+    const v = t1 > t0 ? (p1 - p0) / ((t1 - t0) / 1000) : 0;
+    vel = clamp(v, -40, 40); goal = pos; gVel = vel * 0.85;
+    // a flick carries on with momentum (but no more than 4 suits)
+    target = clamp(Math.round(pos + clamp(vel * 0.16, -4, 4)), 0, N - 1);
+  }
+  scrubber.addEventListener('pointerdown', startDrag);
+  scrubber.addEventListener('pointermove', moveDrag);
+  scrubber.addEventListener('pointerup', endDrag);
+  scrubber.addEventListener('pointercancel', endDrag);
+
+  // Dragging the model rotates it without moving the dial.
+  stage.addEventListener('pointerdown', e => {
+    if (!freeSpin() || !e.isPrimary || e.button !== 0 || drag) return;
+    stage.setPointerCapture(e.pointerId);
+    const index = Math.round(clamp(pos, 0, N - 1));
+    turnDrag = { id: e.pointerId, x: e.clientX, index, angle: suitAngles[index] };
+  });
+  stage.addEventListener('pointermove', e => {
+    if (turnDrag?.id !== e.pointerId) return;
+    requestDraw();
+    suitAngles[turnDrag.index] = turnDrag.angle + (e.clientX - turnDrag.x) * .016;
+  });
+  stage.addEventListener('lostpointercapture', () => { turnDrag = null; });
+
+  /* ── Wheel / trackpad ── */
+  scrubber.addEventListener('wheel', (e) => {
+    if (drag || e.ctrlKey) return;
+    e.preventDefault(); touched(); requestDraw();
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    pos = clamp(pos + d / SPACING * 0.5, 0, N - 1); target = goal = pos; vel = gVel = 0;
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => {
+      wheelTimer = undefined;
+      goTo(pos);
+    }, 120);
+  }, { passive: false });
+
+  /* ── Keyboard ── */
+  scrubber.addEventListener('keydown', (e) => {
+    if (drag) return;
+    if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    clearTimeout(wheelTimer);
+    wheelTimer = undefined;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { goTo(target + 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { goTo(target - 1); e.preventDefault(); }
+    if (e.key === 'Home') goTo(0);
+    if (e.key === 'End') goTo(N - 1);
+  });
+
+  /* ── Fit the phone to the desktop window ── */
+  function fit() {
+    requestDraw();
+    const s = innerWidth <= 600 ? 1 : Math.min(1, (innerHeight - 32) / (986 + 46), (innerWidth - 32) / 478);
+    document.documentElement.style.setProperty('--s', s.toFixed(3));
+  }
+  addEventListener('resize', fit); fit();
+
+  /* ── Status bar clock ── */
+  const clock = () => {
+    const d = new Date();
+    $('clock').textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  clock(); setInterval(clock, 15000);
+
+  const dbg = new URLSearchParams(location.search).get('pos');
+  if (dbg !== null) { pos = target = goal = clamp(parseFloat(dbg) || 0, 0, N - 1); }
+
+  scrubber.setAttribute('aria-valuemin', 1);
+  scrubber.setAttribute('aria-valuemax', N);
+  requestDraw();
+})();
+</script>
+</body>
+</html>

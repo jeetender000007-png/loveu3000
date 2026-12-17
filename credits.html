@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model credits · Suit Up</title>
+<style>
+body{max-width:40rem;margin:8vh auto;padding:0 5vw;background:#f5f5f3;color:#222;font:16px/1.6 system-ui}
+a{color:inherit;text-underline-offset:4px}
+li{padding:1rem 0;border-top:1px solid #ccc}
+ul{list-style:none;padding:0}
+</style>
+<main><h1>Model credits</h1><p>Models compressed for web display. Choose a suit to see its source and license.</p><ul></ul></main>
+<script src="suits.js?v=13"></script>
+<script>
+for (const suit of window.SUITS) {
+  const artist = window.MODEL_CREDITS[suit.id];
+  if (!artist || !suit.model) continue;
+  const item = document.createElement('li');
+  const link = document.createElement('a');
+  link.href = suit.model.replace(/[^/]+\.gltf$/, 'license.txt').replace(/\.glb$/, '.txt');
+  link.textContent = suit.name + ' · ' + artist;
+  const change = suit.id === 'doom' ? 'Scaled' : ['mk01','mk02'].includes(suit.id) ? 'Adapted' : 'Recolored';
+  item.append(link, document.createElement('br'), change + ' · ' + (suit.license || 'CC BY 4.0'));
+  document.querySelector('ul').append(item);
+}
+</script>
+</html>
